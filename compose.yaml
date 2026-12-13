@@ -1,0 +1,50 @@
+# Local development stack for the kost booking system.
+#
+#   docker compose up -d db              Start PostgreSQL.
+#   docker compose run --rm dbmate up    Apply pending migrations.
+#
+# Values come from the .env file next to this file (copy .env.example first).
+
+name: kost-booking
+
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?Copy .env.example to .env first}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Copy .env.example to .env first}
+      POSTGRES_DB: ${POSTGRES_DB:?Copy .env.example to .env first}
+    ports:
+      # Bound to localhost only: reachable from this machine, not from the network.
+      # The host port defaults to 5433 (override with POSTGRES_PORT in .env) so it does not
+      # clash with another PostgreSQL on 5432. Inside the container PostgreSQL still uses 5432.
+      - "127.0.0.1:${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      # PostgreSQL 18+ images use a version-specific PGDATA and declare the volume
+      # at /var/lib/postgresql (17 and below: /var/lib/postgresql/data).
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+
+  dbmate:
+    # One-off tool: not started by "docker compose up".
+    # Run it with: docker compose run --rm dbmate <command>
+    image: ghcr.io/amacneil/dbmate:2.38.1
+    profiles: ["tools"]
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      # User and password must be URL-encoded if they contain special characters.
+      # sslmode=disable: dbmate requires TLS by default, which this local DB does not use.
+      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}?sslmode=disable
+      DBMATE_WAIT: "true"
+    volumes:
+      - ./db:/db
+
+volumes:
+  pgdata:

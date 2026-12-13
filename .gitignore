@@ -1,0 +1,24 @@
+# Local secrets
+.env
+
+# Dependencies and build output (the apps are added later)
+node_modules/
+dist/
+.next/
+coverage/
+*.tsbuildinfo
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# Local database exports and backups
+*.dump
+*.backup
+*.bak
+
+# OS files
+.DS_Store
+Thumbs.db
