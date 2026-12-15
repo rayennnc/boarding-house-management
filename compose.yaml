@@ -33,7 +33,7 @@ services:
   dbmate:
     # One-off tool: not started by "docker compose up".
     # Run it with: docker compose run --rm dbmate <command>
-    image: ghcr.io/amacneil/dbmate:2.38.1
+    image: ghcr.io/amacneil/dbmate:2.39.0
     profiles: ["tools"]
     depends_on:
       db:

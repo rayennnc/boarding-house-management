@@ -1,7 +1,7 @@
 \restrict dbmate
 
 -- Dumped from database version 18.7 (Debian 18.7-1.pgdg13+5)
--- Dumped by pg_dump version 18.6
+-- Dumped by pg_dump version 18.7
 
 SET statement_timeout = 0;
 SET lock_timeout = 0;
@@ -91,6 +91,23 @@ SET default_tablespace = '';
 SET default_table_access_method = heap;
 
 --
+-- Name: auth_sessions; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.auth_sessions (
+    id text NOT NULL,
+    user_id uuid NOT NULL,
+    created_at timestamp with time zone NOT NULL,
+    expires_at timestamp with time zone NOT NULL,
+    last_active_at timestamp with time zone NOT NULL,
+    mfa text,
+    metadata jsonb,
+    CONSTRAINT auth_sessions_expiry_check CHECK ((expires_at > created_at)),
+    CONSTRAINT auth_sessions_mfa_check CHECK (((mfa IS NULL) OR (mfa = ANY (ARRAY['pending'::text, 'verified'::text]))))
+);
+
+
+--
 -- Name: invoices; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -107,14 +124,6 @@ CREATE TABLE public.invoices (
     CONSTRAINT invoices_month_is_first_day CHECK (((billing_month IS NULL) OR (EXTRACT(day FROM billing_month) = (1)::numeric))),
     CONSTRAINT invoices_month_matches_type CHECK (((type = 'rent'::public.invoice_type) = (billing_month IS NOT NULL)))
 );
-ALTER TABLE ONLY public.invoices ALTER COLUMN id SET (pg_attver=31402552);
-ALTER TABLE ONLY public.invoices ALTER COLUMN lease_id SET (pg_attver=31402552);
-ALTER TABLE ONLY public.invoices ALTER COLUMN type SET (pg_attver=31402552);
-ALTER TABLE ONLY public.invoices ALTER COLUMN billing_month SET (pg_attver=31402552);
-ALTER TABLE ONLY public.invoices ALTER COLUMN due_date SET (pg_attver=31402552);
-ALTER TABLE ONLY public.invoices ALTER COLUMN amount SET (pg_attver=31402552);
-ALTER TABLE ONLY public.invoices ALTER COLUMN status SET (pg_attver=31402552);
-ALTER TABLE ONLY public.invoices ALTER COLUMN created_at SET (pg_attver=31402552);
 
 
 --
@@ -136,15 +145,6 @@ CREATE TABLE public.leases (
     CONSTRAINT leases_pending_has_hold CHECK (((status <> 'pending'::public.lease_status) OR (hold_expires_at IS NOT NULL))),
     CONSTRAINT leases_period_valid CHECK (((NOT isempty(period)) AND (NOT lower_inf(period))))
 );
-ALTER TABLE ONLY public.leases ALTER COLUMN id SET (pg_attver=31306888);
-ALTER TABLE ONLY public.leases ALTER COLUMN room_id SET (pg_attver=31306888);
-ALTER TABLE ONLY public.leases ALTER COLUMN tenant_id SET (pg_attver=31306888);
-ALTER TABLE ONLY public.leases ALTER COLUMN period SET (pg_attver=31306888);
-ALTER TABLE ONLY public.leases ALTER COLUMN status SET (pg_attver=31306888);
-ALTER TABLE ONLY public.leases ALTER COLUMN monthly_price SET (pg_attver=31306888);
-ALTER TABLE ONLY public.leases ALTER COLUMN deposit_amount SET (pg_attver=31306888);
-ALTER TABLE ONLY public.leases ALTER COLUMN hold_expires_at SET (pg_attver=31306888);
-ALTER TABLE ONLY public.leases ALTER COLUMN created_at SET (pg_attver=31306888);
 
 
 --
@@ -164,15 +164,6 @@ CREATE TABLE public.payments (
     CONSTRAINT payments_amount_check CHECK ((amount > 0)),
     CONSTRAINT payments_review_consistent CHECK ((((status = 'submitted'::public.payment_status) AND (verified_by IS NULL) AND (verified_at IS NULL)) OR ((status = ANY (ARRAY['verified'::public.payment_status, 'rejected'::public.payment_status])) AND (verified_by IS NOT NULL) AND (verified_at IS NOT NULL))))
 );
-ALTER TABLE ONLY public.payments ALTER COLUMN id SET (pg_attver=31452904);
-ALTER TABLE ONLY public.payments ALTER COLUMN invoice_id SET (pg_attver=31452904);
-ALTER TABLE ONLY public.payments ALTER COLUMN amount SET (pg_attver=31452904);
-ALTER TABLE ONLY public.payments ALTER COLUMN proof_key SET (pg_attver=31452904);
-ALTER TABLE ONLY public.payments ALTER COLUMN status SET (pg_attver=31452904);
-ALTER TABLE ONLY public.payments ALTER COLUMN submitted_at SET (pg_attver=31452904);
-ALTER TABLE ONLY public.payments ALTER COLUMN verified_by SET (pg_attver=31452904);
-ALTER TABLE ONLY public.payments ALTER COLUMN verified_at SET (pg_attver=31452904);
-ALTER TABLE ONLY public.payments ALTER COLUMN reject_reason SET (pg_attver=31452904);
 
 
 --
@@ -187,12 +178,6 @@ CREATE TABLE public.properties (
     timezone text DEFAULT 'Asia/Jakarta'::text NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL
 );
-ALTER TABLE ONLY public.properties ALTER COLUMN id SET (pg_attver=31244808);
-ALTER TABLE ONLY public.properties ALTER COLUMN owner_id SET (pg_attver=31244808);
-ALTER TABLE ONLY public.properties ALTER COLUMN name SET (pg_attver=31244808);
-ALTER TABLE ONLY public.properties ALTER COLUMN address SET (pg_attver=31244808);
-ALTER TABLE ONLY public.properties ALTER COLUMN timezone SET (pg_attver=31244808);
-ALTER TABLE ONLY public.properties ALTER COLUMN created_at SET (pg_attver=31244808);
 
 
 --
@@ -204,9 +189,6 @@ CREATE TABLE public.reminder_logs (
     kind text NOT NULL,
     sent_at timestamp with time zone DEFAULT now() NOT NULL
 );
-ALTER TABLE ONLY public.reminder_logs ALTER COLUMN invoice_id SET (pg_attver=31494568);
-ALTER TABLE ONLY public.reminder_logs ALTER COLUMN kind SET (pg_attver=31494568);
-ALTER TABLE ONLY public.reminder_logs ALTER COLUMN sent_at SET (pg_attver=31494568);
 
 
 --
@@ -222,12 +204,6 @@ CREATE TABLE public.rooms (
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     CONSTRAINT rooms_monthly_price_check CHECK ((monthly_price > 0))
 );
-ALTER TABLE ONLY public.rooms ALTER COLUMN id SET (pg_attver=31271840);
-ALTER TABLE ONLY public.rooms ALTER COLUMN property_id SET (pg_attver=31271840);
-ALTER TABLE ONLY public.rooms ALTER COLUMN number SET (pg_attver=31271840);
-ALTER TABLE ONLY public.rooms ALTER COLUMN monthly_price SET (pg_attver=31271840);
-ALTER TABLE ONLY public.rooms ALTER COLUMN is_active SET (pg_attver=31271840);
-ALTER TABLE ONLY public.rooms ALTER COLUMN created_at SET (pg_attver=31271840);
 
 
 --
@@ -237,7 +213,6 @@ ALTER TABLE ONLY public.rooms ALTER COLUMN created_at SET (pg_attver=31271840);
 CREATE TABLE public.schema_migrations (
     version character varying NOT NULL
 );
-ALTER TABLE ONLY public.schema_migrations ALTER COLUMN version SET (pg_attver=29540336);
 
 
 --
@@ -253,13 +228,14 @@ CREATE TABLE public.users (
     role public.user_role DEFAULT 'tenant'::public.user_role NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL
 );
-ALTER TABLE ONLY public.users ALTER COLUMN id SET (pg_attver=31191424);
-ALTER TABLE ONLY public.users ALTER COLUMN name SET (pg_attver=31191424);
-ALTER TABLE ONLY public.users ALTER COLUMN email SET (pg_attver=31191424);
-ALTER TABLE ONLY public.users ALTER COLUMN password_hash SET (pg_attver=31191424);
-ALTER TABLE ONLY public.users ALTER COLUMN phone SET (pg_attver=31191424);
-ALTER TABLE ONLY public.users ALTER COLUMN role SET (pg_attver=31191424);
-ALTER TABLE ONLY public.users ALTER COLUMN created_at SET (pg_attver=31191424);
+
+
+--
+-- Name: auth_sessions auth_sessions_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.auth_sessions
+    ADD CONSTRAINT auth_sessions_pkey PRIMARY KEY (id);
 
 
 --
@@ -343,6 +319,20 @@ ALTER TABLE ONLY public.users
 
 
 --
+-- Name: auth_sessions_expires_at_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX auth_sessions_expires_at_idx ON public.auth_sessions USING btree (expires_at);
+
+
+--
+-- Name: auth_sessions_user_id_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX auth_sessions_user_id_idx ON public.auth_sessions USING btree (user_id);
+
+
+--
 -- Name: invoices_one_deposit; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -403,6 +393,14 @@ CREATE INDEX properties_owner_id_idx ON public.properties USING btree (owner_id)
 --
 
 CREATE UNIQUE INDEX users_email_key ON public.users USING btree (lower(email));
+
+
+--
+-- Name: auth_sessions auth_sessions_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.auth_sessions
+    ADD CONSTRAINT auth_sessions_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
 
 
 --
@@ -481,4 +479,5 @@ ALTER TABLE ONLY public.rooms
 --
 
 INSERT INTO public.schema_migrations (version) VALUES
-    ('20261128000000');
+    ('20261128000000'),
+    ('20261214110841');
