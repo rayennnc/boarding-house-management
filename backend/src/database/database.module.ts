@@ -2,6 +2,7 @@ import { Logger, Module } from '@nestjs/common';
 import { Pool } from 'pg';
 import { PG_POOL } from './database.constants.js';
 import { DatabaseService } from './database.service.js';
+import { pgTypes } from './pg-types.js';
 
 const logger = new Logger('Database');
 
@@ -16,7 +17,7 @@ const logger = new Logger('Database');
             'DATABASE_URL is not set. Copy .env.example to .env and fill it in.',
           );
         }
-        const pool = new Pool({ connectionString });
+        const pool = new Pool({ connectionString, types: pgTypes });
         // An idle client can emit an error (for example when the server restarts).
         // Without a listener, Node.js would treat it as an unhandled error and crash.
         pool.on('error', (error) => {
