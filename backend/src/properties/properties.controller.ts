@@ -6,18 +6,18 @@ import type { PropertyDto } from './property.dto.js';
 
 @Controller('properties')
 export class PropertiesController {
-    constructor(private readonly properties: PropertiesService) {}
+  constructor(private readonly properties: PropertiesService) {}
 
-    @Get()
-    list(): Promise<PropertyDto[]> {
-        return this.properties.list();
-    }
+  @Get()
+  list(): Promise<PropertyDto[]> {
+    return this.properties.list();
+  }
 
-    @Get(':propertyId/rooms')
-    listRooms(
-        @Param('propertyId', ParseUUIDPipe) propertyId: string,
-        @Query('moveIn', new ParseIsoDatePipe({ optional: true })) moveIn?: string,
-    ): Promise<RoomDto[]> {
-        return this.properties.listRooms(propertyId, moveIn);
-    }
+  @Get(':propertyId/rooms')
+  listRooms(
+    @Param('propertyId', ParseUUIDPipe) propertyId: string,
+    @Query('moveIn', new ParseIsoDatePipe({ optional: true })) moveIn?: string,
+  ): Promise<RoomDto[]> {
+    return this.properties.listRooms(propertyId, moveIn);
+  }
 }

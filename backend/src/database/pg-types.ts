@@ -10,13 +10,13 @@ import { types, type CustomTypesConfig } from 'pg';
  * string. Cast it in SQL (sum(...)::bigint) when a query needs a number.
  */
 export function parseBigintAsNumber(value: string): number {
-    const parsed = Number(value);
-    if (!Number.isSafeInteger(parsed)) {
-        throw new RangeError(
-            `bigint value ${value} is outside the safe integer range`,
-        );
-    }
-    return parsed;
+  const parsed = Number(value);
+  if (!Number.isSafeInteger(parsed)) {
+    throw new RangeError(
+      `bigint value ${value} is outside the safe integer range`,
+    );
+  }
+  return parsed;
 }
 
 /**
@@ -25,6 +25,8 @@ export function parseBigintAsNumber(value: string): number {
  * place and pg's global parsers stay untouched.
  */
 export const pgTypes: CustomTypesConfig = {
-    getTypeParser: (id, format) =>
-        id === types.builtins.INT8 && format !== 'binary' ? parseBigintAsNumber : types.getTypeParser(id, format),
+  getTypeParser: (id, format) =>
+    id === types.builtins.INT8 && format !== 'binary'
+      ? parseBigintAsNumber
+      : types.getTypeParser(id, format),
 };

@@ -6,8 +6,8 @@ import { PropertiesRepository } from './properties.repository.js';
 import { PropertiesService } from './properties.service.js';
 
 @Module({
-    imports: [DatabaseModule, RoomsModule],
-    controllers: [PropertiesController],
-    providers: [PropertiesRepository, PropertiesService],
+  imports: [DatabaseModule, RoomsModule],
+  controllers: [PropertiesController],
+  providers: [PropertiesRepository, PropertiesService],
 })
 export class PropertiesModule {}

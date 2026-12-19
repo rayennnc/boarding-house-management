@@ -8,21 +8,21 @@ import type { RoomDto } from './room.dto.js';
  */
 @Injectable()
 export class RoomsRepository {
-    constructor(private readonly database: DatabaseService) {}
+  constructor(private readonly database: DatabaseService) {}
 
-    /** active rooms of a property, ordered by room number */
-    async findActive(propertyId: string): Promise<RoomDto[]> {
-        const { rows } = await this.database.query<RoomDto>(
-            `SELECT r.id, r.number, r.monthly_price AS "monthlyPrice"
+  /** active rooms of a property, ordered by room number */
+  async findActive(propertyId: string): Promise<RoomDto[]> {
+    const { rows } = await this.database.query<RoomDto>(
+      `SELECT r.id, r.number, r.monthly_price AS "monthlyPrice"
             FROM rooms r
             WHERE r.property_id = $1::uuid AND r.is_active
             ORDER BY r.number`,
-            [propertyId],
-        );
-        return rows;
-    }
+      [propertyId],
+    );
+    return rows;
+  }
 
-    /**
+  /**
    * active rooms that are free from a move-in date onward (an open-ended stay).
    * this is query 9 in db/queries/kost_queries.sql, with named columns and an order.
    * a room is taken when a pending, confirmed or active lease overlaps [moveIn, infinity).
@@ -30,9 +30,9 @@ export class RoomsRepository {
   async findAvailableFrom(
     propertyId: string,
     moveIn: string,
-  ) : Promise<RoomDto[]> {
+  ): Promise<RoomDto[]> {
     const { rows } = await this.database.query<RoomDto>(
-        `SELECT r.id, r.number, r.monthly_price AS "monthlyPrice"
+      `SELECT r.id, r.number, r.monthly_price AS "monthlyPrice"
         FROM rooms r
         WHERE r.property_id = $1::uuid AND r.is_active
             AND NOT EXISTS (
@@ -42,7 +42,7 @@ export class RoomsRepository {
                     AND l.period && daterange($2::date, NULL, '[)')
             )
         ORDER BY r.number`,
-        [propertyId, moveIn],
+      [propertyId, moveIn],
     );
     return rows;
   }
