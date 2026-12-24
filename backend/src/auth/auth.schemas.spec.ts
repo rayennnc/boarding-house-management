@@ -27,7 +27,7 @@ describe('signUpSchema', () => {
   });
 
   it.each([
-    ['a password of 15 characters', { password: 'a'.repeat(15) }],
+    ['a password of 15 characters', { password: 'é'.repeat(15) }],
     ['a password of 128 characters', { password: 'a'.repeat(128) }],
     ['15 emoji, counted as code points', { password: '🔑'.repeat(15) }],
     ['a password of only spaces', { password: ' '.repeat(15) }],
@@ -70,6 +70,29 @@ describe('signUpSchema', () => {
   it.each([[null], [[]], ['text'], [42]])('rejects the body %j', (body) => {
     expect(signUpSchema.safeParse(body).success).toBe(false);
   });
+
+  it.each([
+    ['a common password', { password: 'PasswordPassword' }, /commonly used/],
+    [
+      'a password built from the name sent with it',
+      { name: 'Budi Santoso', password: 'BudiSantoso2026' },
+      /based on your name/,
+    ],
+    [
+      'the email sent with it as the password',
+      {
+        email: 'Budi.Santoso@Example.com',
+        password: 'budi.santoso@example.com',
+      },
+      /based on your name/,
+    ],
+  ])('refuses %s', (_label, change, message) => {
+    const result = signUpSchema.safeParse({ ...VALID, ...change });
+
+    expect(result.error?.issues).toMatchObject([
+      { path: ['password'], message: expect.stringMatching(message) },
+    ]);
+  });
 });
 
 describe('signInSchema', () => {
@@ -77,6 +100,12 @@ describe('signInSchema', () => {
     expect(
       signInSchema.parse({ email: ' Budi@Example.com', password: 'short' }),
     ).toEqual({ email: 'budi@example.com', password: 'short' });
+  });
+
+  it('does not check the list, so an older password keeps working', () => {
+    const body = { email: VALID.email, password: 'passwordpassword' };
+
+    expect(signInSchema.safeParse(body).success).toBe(true);
   });
 
   it.each([
