@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { normalizeEmail } from './account-email.js';
+import { refusedPasswordReason } from './password-blocklist.js';
 
 const PASSWORD_MIN_LENGTH = 15;
 const PASSWORD_MAX_LENGTH = 128;
@@ -43,11 +44,18 @@ const newPassword = z
   );
 
 // strictObject: a property the server does not know (such as role) is a 400, never ignored.
-export const signUpSchema = z.strictObject({
-  name,
-  email,
-  password: newPassword,
-});
+export const signUpSchema = z
+  .strictObject({ name, email, password: newPassword })
+  .superRefine((body, context) => {
+    const reason = refusedPasswordReason(body.password, body);
+    if (reason) {
+      context.addIssue({
+        code: 'custom',
+        path: ['password'],
+        message: reason,
+      });
+    }
+  });
 
 // no minimum here, so a password set under an older rule keeps working.
 export const signInSchema = z.strictObject({

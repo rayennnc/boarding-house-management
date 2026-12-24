@@ -145,6 +145,17 @@ describe('POST /auth/sign-up (e2e)', () => {
     expect(JSON.stringify(res.body)).not.toContain('short secret');
   });
 
+  it('refuses a common password in any letter case', async () => {
+    const res = await signUp({ ...USER, password: 'PasswordPassword' }).expect(
+      400,
+    );
+
+    expect(res.body.message).toEqual([
+      'password: is a commonly used password; try several unrelated words',
+    ]);
+    expect(users.rows).toHaveLength(0);
+  });
+
   it('is not held back by the per-account limit', async () => {
     for (let attempt = 0; attempt < 7; attempt++) {
       await signUp({ ...USER, password: 'short' }).expect(400);
@@ -175,6 +186,28 @@ describe('POST /auth/sign-in (e2e)', () => {
     }).expect(401);
 
     expect(unknown.body).toEqual(wrong.body);
+  });
+
+  it('keeps the password case-sensitive', async () => {
+    await signIn({
+      email: USER.email,
+      password: USER.password.toUpperCase(),
+    }).expect(401);
+  });
+
+  it.each([
+    [
+      'decomposed accents',
+      'café au lait à côté'.normalize('NFC'),
+      'café au lait à côté'.normalize('NFD'),
+    ],
+    ['fullwidth letters', 'kopi tubruk pagi', 'ｋｏｐｉ ｔｕｂｒｕｋ ｐａｇｉ'],
+  ])('takes %s for the same password', async (_label, chosen, typed) => {
+    expect(typed).not.toBe(chosen);
+    const email = 'sari@example.com';
+    await signUp({ ...USER, email, password: chosen }).expect(201);
+
+    await signIn({ email, password: typed }).expect(200);
   });
 
   it('answers 429 after five attempts for one email, not for others', async () => {
