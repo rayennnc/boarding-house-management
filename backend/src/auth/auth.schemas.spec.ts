@@ -34,6 +34,7 @@ describe('signUpSchema', () => {
     ['a name in another script', { name: '山田' }],
     ['a name that is only a number', { name: '7' }],
     ['an email of 254 characters', { email: longEmail(61) }],
+    ['15 typed, one of them U+FDFA', { password: 'a'.repeat(14) + '\uFDFA' }],
   ])('accepts %s', (_label, change) => {
     expect(signUpSchema.safeParse({ ...VALID, ...change }).success).toBe(true);
   });
@@ -45,7 +46,13 @@ describe('signUpSchema', () => {
       '8 accented letters typed as 16 code points',
       { password: 'é'.normalize('NFD').repeat(8) },
     ],
+    ['one U+FDFA, which NFKC turns into 18', { password: '\uFDFA' }],
+    ['14 typed, one of them U+FDFA', { password: 'a'.repeat(13) + '\uFDFA' }],
     ['a password of 129 characters', { password: 'a'.repeat(129) }],
+    [
+      '22 typed that NFKC turns into 141',
+      { password: 'a'.repeat(15) + '\uFDFA'.repeat(7) },
+    ],
     ['an empty name', { name: '' }],
     ['a name of only spaces', { name: '   ' }],
     ['a name of only zero-width spaces', { name: '\u200B\u200B' }],
