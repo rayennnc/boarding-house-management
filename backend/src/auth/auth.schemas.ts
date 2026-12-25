@@ -35,7 +35,10 @@ const name = z
 const newPassword = z
   .string()
   .refine(
-    (value) => passwordLength(value) >= PASSWORD_MIN_LENGTH,
+    // both lengths: NFKC can turn one typed character into many (U+FDFA becomes 18).
+    (value) =>
+      Array.from(value).length >= PASSWORD_MIN_LENGTH &&
+      passwordLength(value) >= PASSWORD_MIN_LENGTH,
     `must be at least ${PASSWORD_MIN_LENGTH} characters`,
   )
   .refine(
