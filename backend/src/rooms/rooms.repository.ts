@@ -26,6 +26,8 @@ export class RoomsRepository {
    * active rooms that are free from a move-in date onward (an open-ended stay).
    * this is query 9 in db/queries/kost_queries.sql, with named columns and an order.
    * a room is taken when a pending, confirmed or active lease overlaps [moveIn, infinity).
+   * a pending lease whose hold has lapsed no longer counts, even before it is marked
+   * 'expired': the booking transaction releases it when someone books the room.
    */
   async findAvailableFrom(
     propertyId: string,
@@ -39,6 +41,7 @@ export class RoomsRepository {
                 SELECT 1 FROM leases l 
                 WHERE l.room_id = r.id
                     AND l.status IN ('pending', 'confirmed', 'active')
+                    AND NOT (l.status = 'pending' AND l.hold_expires_at < now())
                     AND l.period && daterange($2::date, NULL, '[)')
             )
         ORDER BY r.number`,
