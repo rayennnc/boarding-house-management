@@ -1,0 +1,5 @@
+# written by Next.js
+next-env.d.ts
+
+# local environment files (.env itself is ignored by the root .gitignore)
+.env*.local

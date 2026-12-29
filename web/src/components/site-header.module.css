@@ -1,0 +1,54 @@
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 0.5rem 1rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.brand {
+  margin-right: auto;
+  padding-block: 0.625rem;
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.header a {
+  padding-block: 0.625rem;
+}
+
+/* stays on the right, also when it wraps to a second line on a phone */
+.account {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-left: auto;
+}
+
+.languages {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.languages a[aria-current] {
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.user {
+  max-width: 10rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.signOut {
+  border-color: var(--control-line);
+  background: var(--surface);
+  color: var(--ink);
+}
