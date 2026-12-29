@@ -4,13 +4,32 @@
 -- This is a reference, not a script to run top to bottom.
 -- =====================================================================
 
--- 1. Create a booking and hold the room for 24 hours.
---    $1 = room_id, $2 = tenant_id, $3 = move-in date
---    If the room is taken for that period this fails with SQLSTATE 23P01 -> HTTP 409.
-INSERT INTO leases (room_id, tenant_id, period, monthly_price, deposit_amount, hold_expires_at)
-SELECT r.id, $2::uuid, daterange($3::date, NULL, '[)'), r.monthly_price, r.monthly_price, now() + interval '24 hours'
+-- 1. Create a booking and hold the room for 24 hours. Run the three statements in ONE transaction.
+--    CHANGED: added the room lock and the release of lapsed holds. A second pending booking
+--    of one tenant fails on leases_one_pending_per_tenant (SQLSTATE 23505) -> HTTP 409.
+--    1a. Lock the room, so bookings of the same room wait in line. $1 = room_id,
+--        $2 = move-in date, $3 = days ahead allowed (30)
+--        0 rows: no such room for rent (404). "inRange" false: date outside the window (400).
+SELECT r.monthly_price AS price,
+       $2::date - (now() AT TIME ZONE p.timezone)::date BETWEEN 0 AND $3 AS "inRange"
 FROM rooms r
+JOIN properties p ON p.id = r.property_id
 WHERE r.id = $1::uuid AND r.is_active
+FOR NO KEY UPDATE OF r;
+
+--    1b. Query 3, narrowed to this room and this tenant. $1 = room_id, $2 = tenant_id
+WITH released AS (
+  UPDATE leases SET status = 'expired'
+  WHERE status = 'pending' AND hold_expires_at < now()
+    AND (room_id = $1::uuid OR tenant_id = $2::uuid)
+  RETURNING id
+)
+UPDATE invoices SET status = 'void'
+WHERE lease_id IN (SELECT id FROM released) AND status IN ('unpaid', 'overdue');
+
+--    1c. Insert. $4 = price from 1a. A taken room fails with SQLSTATE 23P01 -> HTTP 409.
+INSERT INTO leases (room_id, tenant_id, period, monthly_price, deposit_amount, hold_expires_at)
+VALUES ($1::uuid, $2::uuid, daterange($3::date, NULL, '[)'), $4, $4, now() + interval '24 hours')
 RETURNING id;
 
 -- 2. Create the deposit invoice for that booking. $1 = lease_id
@@ -102,12 +121,14 @@ WHERE l.id = $1::uuid AND r.id = l.room_id AND l.status = 'active'
   AND $2::date <= (now() AT TIME ZONE p.timezone)::date;
 
 -- 9. Rooms free from a move-in date onward (open-ended stay). $1 = property_id, $2 = move-in date
+--    CHANGED: a pending lease whose hold has lapsed no longer hides the room.
 SELECT r.* FROM rooms r
 WHERE r.property_id = $1::uuid AND r.is_active
   AND NOT EXISTS (
     SELECT 1 FROM leases l
     WHERE l.room_id = r.id
       AND l.status IN ('pending', 'confirmed', 'active')
+      AND NOT (l.status = 'pending' AND l.hold_expires_at < now())
       AND l.period && daterange($2::date, NULL, '[)')
   );
 
