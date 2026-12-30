@@ -129,8 +129,9 @@ describe('POST /auth/sign-up (e2e)', () => {
   });
 
   it('answers 400 for a role and creates nobody', async () => {
-    await signUp({ ...USER, role: 'owner' }).expect(400);
+    const res = await signUp({ ...USER, role: 'owner' }).expect(400);
 
+    expect(res.body.errors).toEqual([{ field: '', code: 'unrecognized_keys' }]);
     expect(users.rows).toHaveLength(0);
   });
 
@@ -142,6 +143,7 @@ describe('POST /auth/sign-up (e2e)', () => {
     expect(res.body.message).toEqual([
       'password: must be at least 15 characters',
     ]);
+    expect(res.body.errors).toEqual([{ field: 'password', code: 'too_short' }]);
     expect(JSON.stringify(res.body)).not.toContain('short secret');
   });
 
@@ -153,7 +155,37 @@ describe('POST /auth/sign-up (e2e)', () => {
     expect(res.body.message).toEqual([
       'password: is a commonly used password; try several unrelated words',
     ]);
+    expect(res.body.errors).toEqual([
+      { field: 'password', code: 'common_password' },
+    ]);
     expect(users.rows).toHaveLength(0);
+  });
+
+  // the web translates these codes, so renaming one is a change of the API
+  it.each([
+    ['name', 'too_short', { name: '  ' }],
+    ['name', 'too_long', { name: 'a'.repeat(101) }],
+    ['name', 'control_characters', { name: 'Bu\u0000di' }],
+    ['name', 'no_visible_character', { name: '...' }],
+    ['email', 'invalid_format', { email: 'budi@localhost' }],
+    [
+      'email',
+      'too_long',
+      {
+        email: `${'a'.repeat(64)}@${'b'.repeat(63)}.${'c'.repeat(63)}.${'d'.repeat(62)}`,
+      },
+    ],
+    ['password', 'too_long', { password: 'a'.repeat(129) }],
+    [
+      'password',
+      'context_word',
+      { name: 'Budi Santoso', password: 'BudiSantoso2026' },
+    ],
+  ])('names the problem with %s as %s', async (field, code, change) => {
+    const res = await signUp({ ...USER, ...change }).expect(400);
+
+    // the first entry of a field is the one the web shows
+    expect(res.body.errors[0]).toEqual({ field, code });
   });
 
   it('is not held back by the per-account limit', async () => {

@@ -1,0 +1,33 @@
+/* min-width: 0 on both lets the field shrink beside the button. without it the row keeps the
+   input's default width and pushes the whole form off a narrow screen */
+.passwordRow {
+  display: flex;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.passwordRow input {
+  flex: 1;
+  min-width: 0;
+}
+
+/* a quiet button: the sign-up button stays the main one */
+.toggle {
+  border-color: var(--control-line);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.hint,
+.fieldError {
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.hint {
+  color: var(--muted);
+}
+
+.fieldError {
+  color: var(--danger);
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { safeRedirectPath } from './safe-redirect';
+import { authPath, safeRedirectPath } from './safe-redirect';
 
 describe('safeRedirectPath', () => {
   it.each([
@@ -34,5 +34,22 @@ describe('safeRedirectPath', () => {
 
   it('ignores a repeated query parameter', () => {
     expect(safeRedirectPath(['/bookings', '/invoices'], 'en')).toBe('/en');
+  });
+});
+
+describe('authPath', () => {
+  it('adds nothing for the home page', () => {
+    expect(authPath('register', 'id', '/id')).toBe('/id/register');
+  });
+
+  it('keeps the page to return to', () => {
+    const link = authPath('register', 'en', '/en/invoices?status=unpaid');
+    const { pathname, searchParams } = new URL(link, 'http://app.invalid');
+
+    expect(pathname).toBe('/en/register');
+    // the page behind the link reads the same place back
+    expect(safeRedirectPath(searchParams.get('redirect')!, 'en')).toBe(
+      '/en/invoices?status=unpaid',
+    );
   });
 });

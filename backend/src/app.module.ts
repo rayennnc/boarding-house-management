@@ -1,4 +1,4 @@
-import { Module, StandardSchemaValidationPipe } from '@nestjs/common';
+import { Module } from '@nestjs/common';
 import { APP_GUARD, APP_PIPE } from '@nestjs/core';
 import { AuthenticationModule } from '@nestjs/authentication';
 import {
@@ -10,6 +10,7 @@ import {
 import { accountEmail } from './auth/account-email.js';
 import { AuthModule } from './auth/auth.module.js';
 import { BookingsModule } from './bookings/bookings.module.js';
+import { CodedValidationPipe } from './common/coded-validation.pipe.js';
 import { DatabaseModule } from './database/database.module.js';
 import { HealthModule } from './health/health.module.js';
 import { PropertiesModule } from './properties/properties.module.js';
@@ -39,7 +40,7 @@ import { PropertiesModule } from './properties/properties.module.js';
   ],
   providers: [
     // validates every @Body({ schema }) against its Zod schema.
-    { provide: APP_PIPE, useValue: new StandardSchemaValidationPipe() },
+    { provide: APP_PIPE, useValue: new CodedValidationPipe() },
     // a guard of the root module runs before the authentication guard.
     { provide: APP_GUARD, useClass: ThrottlerGuard },
   ],

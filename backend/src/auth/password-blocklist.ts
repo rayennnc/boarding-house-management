@@ -28,13 +28,18 @@ const commonPasswords = new Set(
     .map(fold),
 );
 
+type Refusal = { code: 'common_password' | 'context_word'; message: string };
+
 /** why a new password is refused, or undefined when it may be used. only whole passwords are compared: a paraphrase that merely contains a name is fine */
 export function refusedPasswordReason(
   password: string,
   owner: { name: string; email: string },
-): string | undefined {
+): Refusal | undefined {
   if (commonPasswords.has(fold(password))) {
-    return 'is a commonly used password; try several unrelated words';
+    return {
+      code: 'common_password',
+      message: 'is a commonly used password; try several unrelated words',
+    };
   }
 
   const words = [
@@ -44,7 +49,11 @@ export function refusedPasswordReason(
     ...APP_NAMES,
   ];
   if (words.map(core).filter(Boolean).includes(core(password))) {
-    return 'is based on your name, email or the app name. try several unrelated words';
+    return {
+      code: 'context_word',
+      message:
+        'is based on your name, email or the app name. try several unrelated words',
+    };
   }
   return undefined;
 }

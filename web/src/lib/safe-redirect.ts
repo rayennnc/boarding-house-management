@@ -25,3 +25,16 @@ export function safeRedirectPath(
   const path = isLocale(first) ? `/${rest.join('/')}` : url.pathname;
   return allowedPath.test(path) ? `${home}${path}${url.search}` : home;
 }
+
+/** a link between sign-in and sign-up that keeps the page to return to */
+export function authPath(
+  page: 'login' | 'register',
+  locale: Locale,
+  redirectTo: string,
+): string {
+  const path = `/${locale}/${page}`;
+  // both go home without the parameter, so home needs none
+  return redirectTo === `/${locale}`
+    ? path
+    : `${path}?redirect=${encodeURIComponent(redirectTo)}`;
+}
