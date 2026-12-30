@@ -1,22 +1,14 @@
 'use client';
 
-import { useState, useSyncExternalStore } from 'react';
+import { useState } from 'react';
 import type { Dictionary } from '@/i18n/dictionaries';
+import { useHydrated } from '@/lib/use-hydrated';
 import styles from './login.module.css';
 
 type Props = { labels: Dictionary['login']; redirectTo: string };
 
-// nothing to subscribe to: only the server and browser answers differ
-const noUpdates = () => () => {};
-
 export function LoginForm({ labels, redirectTo }: Props) {
-  // false in the server's HTML, true once React has taken over the page. until then a submit
-  // would skip signIn() below, so the button stays disabled
-  const ready = useSyncExternalStore(
-    noUpdates,
-    () => true,
-    () => false,
-  );
+  const ready = useHydrated();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
 
