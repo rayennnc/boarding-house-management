@@ -8,12 +8,14 @@ describe('refusedPasswordReason', () => {
   it.each(['passwordpassword', 'PasswordPassword', 'PASSWORDPASSWORD'])(
     'refuses the listed password %s in any letter case',
     (password) => {
-      expect(reason(password)).toMatch(/commonly used/);
+      expect(reason(password)?.code).toBe('common_password');
     },
   );
 
   it('refuses a listed password typed in fullwidth letters', () => {
-    expect(reason('ｐａｓｓｗｏｒｄｐａｓｓｗｏｒｄ')).toMatch(/commonly used/);
+    expect(reason('ｐａｓｓｗｏｒｄｐａｓｓｗｏｒｄ')?.code).toBe(
+      'common_password',
+    );
   });
 
   it.each([
@@ -25,7 +27,7 @@ describe('refusedPasswordReason', () => {
     ['an app name with a year', 'Kost-Booking-2026'],
     ['another app name', 'BoardingHouseManagement'],
   ])('refuses %s', (_label, password) => {
-    expect(reason(password)).toMatch(/name, email or the app name/);
+    expect(reason(password)?.code).toBe('context_word');
   });
 
   it.each([
