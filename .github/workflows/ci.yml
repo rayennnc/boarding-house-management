@@ -14,6 +14,19 @@ jobs:
     name: Backend (build and tests)
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    services:
+      # a throwaway database that lives only for this job. each test file creates its own
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     defaults:
       run:
         working-directory: backend
@@ -47,6 +60,11 @@ jobs:
 
       - name: End-to-end tests
         run: npm run test:e2e
+
+      - name: Database tests
+        run: npx vitest run --config vitest.config.db.ts
+        env:
+          DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
 
   web:
     name: Web (build and tests)

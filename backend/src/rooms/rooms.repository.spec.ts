@@ -80,6 +80,16 @@ describe('RoomsRepository', () => {
       );
     });
 
+    it('ignores a pending lease whose hold has lapsed', async () => {
+      const { repository, lastCall } = setup();
+
+      await repository.findAvailableFrom(PROPERTY_ID, MOVE_IN);
+
+      expect(lastCall()[0]).toContain(
+        "NOT (l.status = 'pending' AND l.hold_expires_at < now())",
+      );
+    });
+
     it('names its columns instead of selecting *', async () => {
       const { repository, lastCall } = setup();
 

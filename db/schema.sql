@@ -354,6 +354,13 @@ CREATE INDEX invoices_open_due_idx ON public.invoices USING btree (status, due_d
 
 
 --
+-- Name: leases_one_pending_per_tenant; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX leases_one_pending_per_tenant ON public.leases USING btree (tenant_id) WHERE (status = 'pending'::public.lease_status);
+
+
+--
 -- Name: leases_pending_hold_idx; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -480,4 +487,5 @@ ALTER TABLE ONLY public.rooms
 
 INSERT INTO public.schema_migrations (version) VALUES
     ('20261128000000'),
-    ('20261214110841');
+    ('20261214110841'),
+    ('20261229145213');

@@ -9,6 +9,7 @@ import {
 } from '@nestjs/throttler';
 import { accountEmail } from './auth/account-email.js';
 import { AuthModule } from './auth/auth.module.js';
+import { BookingsModule } from './bookings/bookings.module.js';
 import { DatabaseModule } from './database/database.module.js';
 import { HealthModule } from './health/health.module.js';
 import { PropertiesModule } from './properties/properties.module.js';
@@ -34,6 +35,7 @@ import { PropertiesModule } from './properties/properties.module.js';
     HealthModule,
     PropertiesModule,
     AuthModule,
+    BookingsModule,
   ],
   providers: [
     // validates every @Body({ schema }) against its Zod schema.

@@ -1,5 +1,5 @@
 import { Inject, Injectable, OnApplicationShutdown } from '@nestjs/common';
-import type { Pool, QueryResult, QueryResultRow } from 'pg';
+import type { Pool, PoolClient, QueryResult, QueryResultRow } from 'pg';
 import { PG_POOL } from './database.constants.js';
 
 /**
@@ -15,6 +15,31 @@ export class DatabaseService implements OnApplicationShutdown {
     params?: unknown[],
   ): Promise<QueryResult<Row>> {
     return this.pool.query<Row>(text, params);
+  }
+
+  /**
+   * runs the work between BEGIN and COMMIT on one connection. pool.query() may give every
+   * statement a different connection, so it cannot hold a transaction.
+   */
+  async transaction<Result>(
+    work: (client: PoolClient) => Promise<Result>,
+  ): Promise<Result> {
+    const client = await this.pool.connect();
+    // a connection that cannot even roll back is broken: release(error) throws it away
+    let broken: Error | undefined;
+    try {
+      await client.query('BEGIN');
+      const result = await work(client);
+      await client.query('COMMIT');
+      return result;
+    } catch (error) {
+      await client.query('ROLLBACK').catch((failure: Error) => {
+        broken = failure;
+      });
+      throw error;
+    } finally {
+      client.release(broken);
+    }
   }
 
   async onApplicationShutdown(): Promise<void> {

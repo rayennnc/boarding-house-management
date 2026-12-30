@@ -47,5 +47,5 @@ export async function createTempDatabase() {
     throw error;
   }
 
-  return { pool, drop };
+  return { pool, drop, url: testUrl.href };
 }
