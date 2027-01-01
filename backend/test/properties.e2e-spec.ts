@@ -7,18 +7,27 @@ import { PG_POOL } from '../src/database/database.constants.js';
 
 const PROPERTY_ID = '00000000-0000-4000-8000-0000000000a1';
 const PROPERTIES = [
-  { id: PROPERTY_ID, name: 'Kost Contoh', address: 'Jl. Contoh No. 1' },
+  {
+    id: PROPERTY_ID,
+    name: 'Kost Contoh',
+    address: 'Jl. Contoh No. 1',
+    timezone: 'Asia/Jakarta',
+    moveInFrom: '2026-12-20',
+    moveInUntil: '2027-01-19',
+  },
 ];
 const ROOMS = [
   {
     id: '00000000-0000-4000-8000-0000000000b1',
     number: 'A1',
     monthlyPrice: 1_500_000,
+    available: true,
   },
   {
     id: '00000000-0000-4000-8000-0000000000b2',
     number: 'A2',
     monthlyPrice: 1_750_000,
+    available: false,
   },
 ];
 

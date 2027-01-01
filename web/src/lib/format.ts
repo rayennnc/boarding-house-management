@@ -19,3 +19,19 @@ export function formatDate(isoDate: string, locale: Locale): string {
     timeZone: 'UTC',
   }).format(new Date(`${isoDate}T00:00:00Z`));
 }
+
+/** a moment (ISO 8601) on the clock of a time zone, with the zone's short name */
+export function formatDateTime(
+  instant: string,
+  locale: Locale,
+  timeZone: string,
+): string {
+  return new Intl.DateTimeFormat(numberLocale[locale], {
+    day: 'numeric',
+    month: 'long',
+    hour: 'numeric',
+    minute: '2-digit',
+    timeZone,
+    timeZoneName: 'short',
+  }).format(new Date(instant));
+}

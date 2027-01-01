@@ -1,8 +1,20 @@
 import { apiUrl } from './api-url';
 
 // mirrors backend/src/properties/property.dto.ts and backend/src/rooms/room.dto.ts
-export type Property = { id: string; name: string; address: string };
-export type Room = { id: string; number: string; monthlyPrice: number };
+export type Property = {
+  id: string;
+  name: string;
+  address: string;
+  timezone: string;
+  moveInFrom: string;
+  moveInUntil: string;
+};
+export type Room = {
+  id: string;
+  number: string;
+  monthlyPrice: number;
+  available: boolean;
+};
 
 async function getJson<T>(path: string): Promise<T> {
   const response = await fetch(`${apiUrl}${path}`, { cache: 'no-store' });
@@ -10,14 +22,17 @@ async function getJson<T>(path: string): Promise<T> {
   return (await response.json()) as T;
 }
 
-/** the property of the home page (the UI shows one, PRD section 8) and its active rooms */
-export async function getPropertyWithRooms(moveIn?: string) {
+/** the property the UI shows (one for now, PRD section 8), if there is one */
+export async function getProperty(): Promise<Property | undefined> {
   const [property] = await getJson<Property[]>('/properties');
+  return property;
+}
+
+/** that property and its active rooms, or null when no property is listed */
+export async function getPropertyWithRooms() {
+  const property = await getProperty();
   if (!property) return null;
 
-  const query = moveIn ? `?moveIn=${moveIn}` : '';
-  const rooms = await getJson<Room[]>(
-    `/properties/${property.id}/rooms${query}`,
-  );
+  const rooms = await getJson<Room[]>(`/properties/${property.id}/rooms`);
   return { property, rooms };
 }

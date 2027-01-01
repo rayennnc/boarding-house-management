@@ -3,7 +3,14 @@ import { PropertiesRepository } from './properties.repository.js';
 
 const PROPERTY_ID = '00000000-0000-4000-8000-0000000000a1';
 const ROWS = [
-  { id: PROPERTY_ID, name: 'Kost Contoh', address: 'Jl. Contoh No. 1' },
+  {
+    id: PROPERTY_ID,
+    name: 'Kost Contoh',
+    address: 'Jl. Contoh No. 1',
+    timezone: 'Asia/Jakarta',
+    moveInFrom: '2026-12-20',
+    moveInUntil: '2027-01-19',
+  },
 ];
 
 function setup(rows: unknown[] = ROWS) {
@@ -32,6 +39,17 @@ describe('PropertiesRepository', () => {
 
       expect(sql).not.toContain('*');
       expect(sql).not.toContain('owner_id');
+    });
+
+    it('sends the move-in window the booking rule accepts', async () => {
+      const { repository, lastCall } = setup();
+
+      await repository.findAll();
+      const [sql, params] = lastCall();
+
+      expect(params).toEqual([30]);
+      expect(sql).toContain('(now() AT TIME ZONE timezone)::date AS today');
+      expect(sql).toContain('today + $1::int');
     });
   });
 

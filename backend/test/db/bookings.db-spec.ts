@@ -197,6 +197,7 @@ describe('POST /bookings', () => {
 
     expect(response.status).toBe(409);
     expect(response.body.message).toBe('This room is already booked');
+    expect(response.body.code).toBe('room_taken');
   });
 
   it('answers 409 for a second pending booking of one account', async () => {
@@ -206,6 +207,23 @@ describe('POST /bookings', () => {
 
     expect(response.status).toBe(409);
     expect(response.body.message).toBe('You already have a pending booking');
+    expect(response.body.code).toBe('already_holding');
+  });
+
+  // the web's date picker takes its limits from GET /properties
+  it('accepts exactly the move-in window that GET /properties sends', async () => {
+    const list = await http().get('/properties').expect(200);
+    const { moveInFrom, moveInUntil } = list.body[0];
+    expect([moveInFrom, moveInUntil]).toEqual([await day(), await day(30)]);
+
+    const tooLate = await book(tenants[0]!, rooms[0]!, await day(31));
+
+    expect(tooLate.status).toBe(400);
+    expect(tooLate.body.errors).toEqual([
+      { field: 'moveIn', code: 'out_of_range' },
+    ]);
+    expect((await book(tenants[0]!, rooms[0]!, moveInUntil)).status).toBe(201);
+    expect((await book(tenants[1]!, rooms[1]!, moveInFrom)).status).toBe(201);
   });
 
   it('releases a lapsed hold on the room and voids its invoice', async () => {
