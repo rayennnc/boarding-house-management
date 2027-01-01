@@ -5,7 +5,9 @@ export interface BookingDto {
   roomNumber: string;
   /** YYYY-MM-DD */
   moveIn: string;
-  status: 'pending' | 'confirmed' | 'active' | 'ended' | 'cancelled';
+  /** a pending hold past its deadline reads as 'expired' */
+  status:
+    'pending' | 'confirmed' | 'active' | 'ended' | 'expired' | 'cancelled';
   monthlyPrice: number;
   depositAmount: number;
   /** deadline of the hold, null once the booking is confirmed */
