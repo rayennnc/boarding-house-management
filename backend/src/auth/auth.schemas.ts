@@ -11,28 +11,32 @@ const passwordLength = (password: string) =>
 
 const email = z.string().transform(normalizeEmail).pipe(z.email().max(254));
 
-const name = z
-  .string()
-  .transform((value) => value.normalize('NFC').trim())
-  .pipe(
-    z
-      .string()
-      .min(1)
-      .max(100)
-      .refine((value) => !/[\p{Cc}\p{Cs}]/u.test(value), {
-        error: 'must not contain control characters',
-        params: { code: 'control_characters' },
-      })
-      .refine(
-        // some "letters" (such as U+3164) render as nothing, so they do not count.
-        (value) =>
-          /(?!\p{Default_Ignorable_Code_Point})[\p{L}\p{N}]/u.test(value),
-        {
-          error: 'must contain a visible letter or number',
-          params: { code: 'no_visible_character' },
-        },
-      ),
-  );
+/** one line of text, trimmed and NFC, with at least one visible letter or number */
+export const visibleText = (maxLength: number) =>
+  z
+    .string()
+    .transform((value) => value.normalize('NFC').trim())
+    .pipe(
+      z
+        .string()
+        .min(1)
+        .max(maxLength)
+        .refine((value) => !/[\p{Cc}\p{Cs}]/u.test(value), {
+          error: 'must not contain control characters',
+          params: { code: 'control_characters' },
+        })
+        .refine(
+          // some "letters" (such as U+3164) render as nothing, so they do not count.
+          (value) =>
+            /(?!\p{Default_Ignorable_Code_Point})[\p{L}\p{N}]/u.test(value),
+          {
+            error: 'must contain a visible letter or number',
+            params: { code: 'no_visible_character' },
+          },
+        ),
+    );
+
+const name = visibleText(100);
 
 // never trimmed or rewritten here, and no rules on which characters are allowed.
 const newPassword = z
