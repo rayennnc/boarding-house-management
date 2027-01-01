@@ -12,15 +12,28 @@ import {
   type Refusal,
 } from './bookings.repository.js';
 
+// a client tells the two conflicts apart by `code`, never by the English message
+const conflict = (message: string, code: 'room_taken' | 'already_holding') =>
+  new ConflictException({
+    statusCode: 409,
+    error: 'Conflict',
+    message,
+    code,
+  });
+
 const REFUSALS: Record<Refusal, () => Error> = {
   'room-not-found': () => new NotFoundException('Room not found'),
+  // the same shape as a 400 of the validation pipe
   'date-out-of-range': () =>
-    new BadRequestException(
-      `moveIn must be from today to ${MAX_DAYS_AHEAD} days ahead`,
-    ),
-  'room-taken': () => new ConflictException('This room is already booked'),
+    new BadRequestException({
+      statusCode: 400,
+      error: 'Bad Request',
+      message: `moveIn must be from today to ${MAX_DAYS_AHEAD} days ahead`,
+      errors: [{ field: 'moveIn', code: 'out_of_range' }],
+    }),
+  'room-taken': () => conflict('This room is already booked', 'room_taken'),
   'already-holding': () =>
-    new ConflictException('You already have a pending booking'),
+    conflict('You already have a pending booking', 'already_holding'),
 };
 
 @Injectable()
