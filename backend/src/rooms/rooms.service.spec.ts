@@ -8,6 +8,7 @@ const ROOMS: RoomDto[] = [
     id: '00000000-0000-4000-8000-0000000000b1',
     number: 'A1',
     monthlyPrice: 1_500_000,
+    available: true,
   },
 ];
 

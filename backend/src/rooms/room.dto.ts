@@ -3,4 +3,6 @@ export interface RoomDto {
   id: string;
   number: string;
   monthlyPrice: number;
+  /** false while a pending, confirmed or active booking holds the room */
+  available: boolean;
 }

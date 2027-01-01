@@ -8,6 +8,7 @@ const ROWS = [
     id: '00000000-0000-4000-8000-0000000000b1',
     number: 'A1',
     monthlyPrice: 1_500_000,
+    available: true,
   },
 ];
 
@@ -47,6 +48,20 @@ describe('RoomsRepository', () => {
       await repository.findActive(PROPERTY_ID);
 
       expect(lastCall()[0]).not.toContain('*');
+    });
+
+    it('marks each room by the live leases from today on, property-local', async () => {
+      const { repository, lastCall } = setup();
+
+      await repository.findActive(PROPERTY_ID);
+      const [sql] = lastCall();
+
+      expect(sql).toContain('AS available');
+      expect(sql).toContain("l.status IN ('pending', 'confirmed', 'active')");
+      expect(sql).toContain(
+        "NOT (l.status = 'pending' AND l.hold_expires_at < now())",
+      );
+      expect(sql).toContain('(now() AT TIME ZONE p.timezone)::date');
     });
   });
 

@@ -7,13 +7,21 @@ import type { PropertyDto } from './property.dto.js';
 
 const PROPERTY_ID = '00000000-0000-4000-8000-0000000000a1';
 const PROPERTIES: PropertyDto[] = [
-  { id: PROPERTY_ID, name: 'Kost Contoh', address: 'Jl. Contoh No. 1' },
+  {
+    id: PROPERTY_ID,
+    name: 'Kost Contoh',
+    address: 'Jl. Contoh No. 1',
+    timezone: 'Asia/Jakarta',
+    moveInFrom: '2026-12-20',
+    moveInUntil: '2027-01-19',
+  },
 ];
 const ROOMS: RoomDto[] = [
   {
     id: '00000000-0000-4000-8000-0000000000b1',
     number: 'A1',
     monthlyPrice: 1_500_000,
+    available: true,
   },
 ];
 
