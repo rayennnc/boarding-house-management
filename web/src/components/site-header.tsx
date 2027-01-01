@@ -22,6 +22,9 @@ export async function SiteHeader({ locale }: { locale: Locale }) {
       </Suspense>
       {user ? (
         <div className={styles.account}>
+          {user.role === 'tenant' && (
+            <Link href={`/${locale}/bookings`}>{labels.myBookings}</Link>
+          )}
           <span className={styles.user}>{user.name}</span>
           <SignOutButton home={`/${locale}`} label={labels.signOut} />
         </div>
